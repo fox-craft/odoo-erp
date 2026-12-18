@@ -10,6 +10,7 @@ admin_passwd = __ADMIN_PASSWD__
 
 addons_path = /mnt/extra-addons
 data_dir = /var/lib/odoo
+http_interface = 0.0.0.0
 
 ; --- Reverse proxy -----------------------------------------------------------
 ; Required behind Nginx so Odoo trusts X-Forwarded-* headers (HTTPS links,

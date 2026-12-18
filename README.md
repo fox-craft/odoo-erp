@@ -48,8 +48,9 @@ docker compose logs -f web                 # wait for "HTTP service (werkzeug) r
 ```
 
 Open <http://localhost:8069>, create a database with the master password printed by
-`setup.sh`, and test. The local override runs Odoo in threaded mode (`workers=0`) with
-`proxy_mode` off, so live chat/websockets work without Nginx.
+`setup.sh`, and test. The local override runs Odoo in threaded mode (`workers=0`), so live
+chat/websockets work without Nginx. The shared Odoo config keeps `proxy_mode`
+enabled; local ports are bound to loopback and should not be exposed publicly.
 
 Stop / reset:
 

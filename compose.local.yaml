@@ -4,11 +4,11 @@
 #
 # Runs Odoo in threaded mode (workers=0) so websockets/live chat work on
 # port 8069 directly, without a reverse proxy routing /websocket to 8072.
-# proxy_mode is turned off because there is no proxy in front.
+# The shared Odoo config enables proxy_mode; local ports are loopback-bound.
 
 services:
   web:
-    command: ["--workers=0", "--proxy-mode=False", "--dev=xml"]
+    command: ["--workers=0", "--dev=xml"]
     restart: "no"
   db:
     restart: "no"
