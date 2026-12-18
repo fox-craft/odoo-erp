@@ -1,0 +1,45 @@
+[options]
+; ---------------------------------------------------------------------------
+; Odoo 20 configuration for erp.amilenafrica.com
+; scripts/setup.sh copies this to odoo.conf and fills in __ADMIN_PASSWD__.
+; DB host/user/password come from the container environment + Docker secret.
+; ---------------------------------------------------------------------------
+
+; Master password for the database manager (create / backup / restore / drop DBs)
+admin_passwd = __ADMIN_PASSWD__
+
+addons_path = /mnt/extra-addons
+data_dir = /var/lib/odoo
+
+; --- Reverse proxy -----------------------------------------------------------
+; Required behind Nginx so Odoo trusts X-Forwarded-* headers (HTTPS links,
+; real client IPs, websocket origin checks).
+proxy_mode = True
+
+; --- Database selection --------------------------------------------------------
+; Leave list_db = True until you have created your database, then set it to
+; False and set dbfilter so only that DB is served (see README, step 6).
+list_db = True
+; dbfilter = ^erp$
+db_maxconn = 64
+
+; --- Workers (multi-process mode) ---------------------------------------------
+; Rule of thumb: workers = (CPU cores * 2) + 1, but budget ~150-300 MB RAM each.
+; 4 vCPU / 8 GB RAM server -> workers = 6 is a sensible start.
+; With workers > 0, websockets are served on gevent_port (8072) and Nginx
+; must route /websocket there (already done in the provided Nginx config).
+workers = 4
+max_cron_threads = 1
+gevent_port = 8072
+
+; Per-worker limits
+limit_memory_soft = 2147483648
+limit_memory_hard = 2684354560
+limit_time_cpu = 600
+limit_time_real = 1200
+limit_time_real_cron = 1800
+limit_request = 65536
+
+; --- Logging -------------------------------------------------------------------
+; Logs go to stdout -> `docker compose logs -f web`
+log_level = info

@@ -1,0 +1,14 @@
+# Local testing overrides (no Nginx needed).
+#   docker compose -f compose.yaml -f compose.local.yaml up -d
+#   open http://localhost:8069
+#
+# Runs Odoo in threaded mode (workers=0) so websockets/live chat work on
+# port 8069 directly, without a reverse proxy routing /websocket to 8072.
+# proxy_mode is turned off because there is no proxy in front.
+
+services:
+  web:
+    command: ["--workers=0", "--proxy-mode=False", "--dev=xml"]
+    restart: "no"
+  db:
+    restart: "no"

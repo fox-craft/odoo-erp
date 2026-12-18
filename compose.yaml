@@ -1,0 +1,72 @@
+# Odoo 20 + PostgreSQL 18 (with pgvector) for erp.amilenafrica.com
+#
+# Production:  docker compose up -d
+# Local test:  docker compose -f compose.yaml -f compose.local.yaml up -d
+#
+# Both Odoo ports are bound to 127.0.0.1 only. Nginx on the host is the
+# only thing exposed to the internet (Docker-published ports bypass UFW,
+# so never publish 8069/8072 on 0.0.0.0 in production).
+
+name: ${COMPOSE_PROJECT_NAME:-odoo-erp}
+
+services:
+  db:
+    # PostgreSQL 18 + pgvector (needed by Odoo's AI apps). Odoo 20 needs PG >= 16.
+    image: ${POSTGRES_IMAGE:-pgvector/pgvector:0.8.7-pg18-trixie}
+    restart: always
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgresql_password
+    secrets:
+      - postgresql_password
+    volumes:
+      # PG 18+ images keep data under /var/lib/postgresql/<major>/docker,
+      # so the volume is mounted on the parent dir (eases future pg_upgrade).
+      - odoo-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  web:
+    image: ${ODOO_IMAGE:-odoo:20.0-20261215}
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ODOO_HTTP_PORT:-8069}:8069"     # main web
+      - "127.0.0.1:${ODOO_GEVENT_PORT:-8072}:8072"   # websocket / live chat
+    environment:
+      HOST: db
+      USER: odoo
+      PASSWORD_FILE: /run/secrets/postgresql_password
+    secrets:
+      - postgresql_password
+    volumes:
+      - odoo-web-data:/var/lib/odoo          # filestore + sessions
+      - ./config:/etc/odoo:ro                # odoo.conf
+      - ./addons:/mnt/extra-addons           # your custom / OCA modules
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8069/web/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    logging: *logging
+
+volumes:
+  odoo-web-data:
+  odoo-db-data:
+
+secrets:
+  postgresql_password:
+    file: ./secrets/postgresql_password.txt

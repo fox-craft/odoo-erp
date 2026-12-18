@@ -1,0 +1,6 @@
+.env
+secrets/*
+!secrets/.gitkeep
+config/odoo.conf
+backups/*
+!backups/.gitkeep
